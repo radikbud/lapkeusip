@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Review Owner (Sheet LABA/RUGI PERBULAN) — PT Sakura Inti Perkasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+      --line: #e2e8f0;
+      --slate-bar: #334155;
+      --rose-bar: #be123c;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --teal-border: #99f6e4;
+      --blue: #1d4ed8;
+      --indigo: #4338ca;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --emerald: #047857;
+      --emerald-soft: #ecfdf5;
+      --danger: #b91c1c;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .container { max-width: 1360px; margin: 0 auto; padding: 28px 20px 64px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+    .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--teal); margin-bottom: 4px; }
+    h1 { font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .subtitle { font-size: 13.5px; color: var(--ink-muted); margin-top: 4px; }
+    .badge-info {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+      padding: 8px 14px; font-size: 12.5px; font-weight: 600; color: var(--ink-muted);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+    .dot.syncing { background: #f59e0b; }
+    .dot.fallback { background: #ef4444; }
+    .sync-panel {
+      background: var(--surface); border: 1.5px solid var(--teal-border); border-radius: var(--radius-lg);
+      padding: 14px 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .sync-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 520px; width: 100%; }
+    .sync-input {
+      flex: 1 1 280px; min-width: 220px; font-family: inherit; font-size: 12.5px;
+      color: var(--ink); background: var(--surface-subtle); border: 1px solid #cbd5e1;
+      border-radius: var(--radius-sm); padding: 8px 12px;
+    }
+    .sync-btn {
+      appearance: none; border: 1px solid var(--teal); background: var(--teal); color: #ffffff;
+      font-family: inherit; font-size: 13px; font-weight: 700; padding: 8px 16px;
+      border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s ease;
+    }
+    .sync-btn:hover { background: #115e59; }
+    .sync-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-outline {
+      appearance: none; border: 1px solid #cbd5e1; background: var(--surface-subtle); color: var(--ink);
+      font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 8px 13px;
+      border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn-outline:hover { background: #ffffff; border-color: #94a3b8; }
+    .sync-meta { font-size: 12px; color: var(--ink-soft); }
+    .upload-panel {
+      background: var(--surface); border: 1.5px dashed #94a3b8; border-radius: var(--radius-lg);
+      padding: 16px 18px; margin-top: 8px; box-shadow: var(--shadow);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .upload-panel.dragover { border-color: var(--teal); background: var(--teal-soft); }
+    .upload-info { display: flex; align-items: center; gap: 12px; flex: 1 1 360px; }
+    .upload-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: var(--teal-soft);
+      border: 1px solid var(--teal-border); color: var(--teal);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex-shrink: 0;
+    }
+    .upload-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .upload-desc { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+    .upload-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .owner-note {
+      background: var(--surface); border-left: 4px solid var(--teal);
+      border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      border-radius: var(--radius-md); padding: 13px 16px; margin-bottom: 20px;
+      font-size: 13px; color: var(--ink-muted); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .owner-note strong { color: var(--ink); }
+    .period-panel {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      padding: 16px 18px; margin-bottom: 22px; box-shadow: var(--shadow);
+    }
+    .period-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .period-label { font-size: 12px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .period-hint { font-size: 12.5px; color: var(--ink-soft); }
+    .month-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+    .month-btn {
+      appearance: none; border: 1px solid var(--line); background: var(--surface-subtle); color: var(--ink-muted);
+      font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 13px;
+      border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s ease;
+    }
+    .month-btn:hover { border-color: #94a3b8; color: var(--ink); background: #ffffff; }
+    .month-btn.active { background: var(--teal); border-color: var(--teal); color: #ffffff; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22); }
+    .month-btn.all-btn.active { background: var(--ink); border-color: var(--ink); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2); }
+    .kpi-grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+    @media (max-width: 1200px) { .kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .kpi-grid-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .kpi-grid-6 { grid-template-columns: 1fr; } }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      padding: 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+    }
+    .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--slate-bar); }
+    .kpi-card.omset::before { background: var(--blue); }
+    .kpi-card.hpp::before { background: var(--rose-bar); }
+    .kpi-card.gross::before { background: var(--teal); }
+    .kpi-card.expense::before { background: #d97706; }
+    .kpi-card.pretax::before { background: #0284c7; }
+    .kpi-card.aftertax::before { background: var(--emerald); }
+    .kpi-title { font-size: 11.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px; }
+    .kpi-value { font-size: clamp(15px, 1.45vw, 19px); font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin-bottom: 4px; word-break: break-word; }
+    .kpi-sub { font-size: 11.5px; color: var(--ink-soft); }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; margin-bottom: 22px; }
+    @media (max-width: 1000px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      padding: 22px; box-shadow: var(--shadow); margin-bottom: 22px;
+    }
+    .grid-2 .card { margin-bottom: 0; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .card-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .card-desc { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+    .pl-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .pl-table th {
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--ink-soft); padding: 10px 12px; border-bottom: 1px solid var(--line);
+    }
+    .pl-table th.num, .pl-table td.num { text-align: right; }
+    .pl-table td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; color: var(--ink-muted); }
+    .pl-table tr.indent td:first-child { padding-left: 24px; }
+    .pl-table tr.subtotal td {
+      font-weight: 700; color: var(--ink); background: var(--surface-subtle);
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    }
+    .pl-table tr.highlight td {
+      font-weight: 800; color: var(--teal); background: var(--teal-soft);
+      border-top: 1.5px solid var(--teal-border); border-bottom: 1.5px solid var(--teal-border);
+    }
+    .pl-table tr.final-net td {
+      font-weight: 800; color: var(--emerald); background: var(--emerald-soft);
+      border-top: 1.5px solid #a7f3d0; border-bottom: 1.5px solid #a7f3d0;
+    }
+    .negative { color: var(--danger) !important; }
+    .chart-box { position: relative; height: 310px; width: 100%; }
+    .formula-strip {
+      margin-top: 12px; font-size: 12px; color: var(--ink-soft); background: var(--surface-subtle);
+      border: 1px dashed var(--line); border-radius: var(--radius-sm); padding: 10px 12px;
+    }
+    .eq-card {
+      background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--indigo);
+      border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--shadow); margin-bottom: 22px;
+    }
+    .eq-controls {
+      display: inline-flex; align-items: center; gap: 8px; background: var(--surface-subtle);
+      border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 10px;
+      font-size: 12.5px; font-weight: 600; color: var(--ink-muted);
+    }
+    .eq-controls select {
+      font-family: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink);
+      background: var(--surface); border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; cursor: pointer;
+    }
+    .eq-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 960px) { .eq-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .eq-metrics { grid-template-columns: 1fr; } }
+    .eq-box { background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 16px; }
+    .eq-box.accent { background: var(--indigo-soft); border-color: var(--indigo-border); }
+    .eq-box-label { font-size: 11.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 4px; }
+    .eq-box-val { font-size: clamp(15px, 1.4vw, 18px); font-weight: 800; color: var(--ink); margin-bottom: 2px; }
+    .eq-box.accent .eq-box-val { color: var(--indigo); }
+    .eq-box-sub { font-size: 11.5px; color: var(--ink-soft); }
+    .eq-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-top: 4px; }
+    .eq-status.match { background: var(--emerald-soft); color: var(--emerald); }
+    .eq-status.diff { background: #fff1f2; color: var(--rose-bar); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Sumber Khusus Sheet LABA/RUGI PERBULAN • PT Sakura Inti Perkasa • v1.2.9</div>
+        <h1>Laporan Laba Rugi Bulanan &amp; Akumulasi</h1>
+        <p class="subtitle">Data diambil khusus dari sheet <strong>LABA/RUGI PERBULAN</strong> • Omset − HPP = Laba Kotor − Pengeluaran = Laba (Rugi) Bersih</p>
+      </div>
+      <div class="badge-info">
+        <span class="dot" id="syncDot"></span>
+        <span id="activePeriodBadge">Periode Aktif: Total (Apr – Des) 2026</span>
+      </div>
+    </header>
+
+    <section class="sync-panel" id="sheetChangeBanner" aria-label="Notifikasi Perubahan Sumber Data Google Sheet">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; width:100%;">
+        <div style="flex:1 1 420px;">
+          <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);" id="sheetChangeTitle">Notifikasi Sumber Data: Sheet <code>LABA/RUGI PERBULAN</code></div>
+          <div class="sync-meta" id="syncStatusText" style="margin-top:2px;">Memeriksa perubahan data acuan di Google Sheet...</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <button type="button" id="applySheetUpdateBtn" class="sync-btn" style="display:none;">Terapkan Perubahan Sheet</button>
+          <button type="button" id="resetDefaultBtn" class="btn-outline">Reset Acuan</button>
+        </div>
+      </div>
+    </section>
+
+    <details style="margin-bottom: 16px;">
+      <summary style="cursor:pointer; font-size:12.5px; font-weight:600; color:var(--ink-soft); user-select:none;">Opsi Cadangan: Upload File Excel / CSV (.xlsx, .xls, .csv) — Hanya Sheet LABA/RUGI PERBULAN</summary>
+      <section class="upload-panel" id="uploadDropZone" aria-label="Upload File Excel atau CSV">
+        <div class="upload-info">
+          <div class="upload-icon" aria-hidden="true">&#8679;</div>
+          <div>
+            <div class="upload-title">Upload File Excel / CSV (Khusus Sheet LABA/RUGI PERBULAN)</div>
+            <div class="upload-desc" id="uploadStatusText">Akan membaca tab bernama LABA/RUGI PERBULAN saja agar tidak tercampur data sheet lain.</div>
+          </div>
+        </div>
+        <div class="upload-actions">
+          <input type="file" id="fileUploadInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+          <button type="button" id="chooseFileBtn" class="sync-btn">Pilih File</button>
+          <button type="button" id="downloadTplBtn" class="btn-outline">Unduh Template (.xlsx)</button>
+        </div>
+      </section>
+    </details>
+
+    <div class="owner-note">
+      <strong>Catatan Review Owner:</strong> Dashboard ini membaca <strong>khusus sheet LABA/RUGI PERBULAN</strong>. Kartu &amp; baris <strong>Laba (Rugi) Bersih</strong> menampilkan angka minus bila rugi. Bila tidak ada laba, <strong>Pajak Badan</strong> dan <strong>Laba Setelah Pajak</strong> ditampilkan sebagai <strong>Rp 0</strong>.
+    </div>
+
+    <section class="period-panel" aria-label="Pemilih Periode">
+      <div class="period-header">
+        <span class="period-label">Pilih Periode Bulan atau Akumulasi</span>
+        <span class="period-hint" id="periodStatusNote">Menampilkan akumulasi April s.d. Desember 2026</span>
+      </div>
+      <div class="month-strip" id="monthButtons">
+        <button type="button" class="month-btn all-btn active" data-period="ALL">Total (Apr–Des)</button>
+        <button type="button" class="month-btn" data-period="APR">April</button>
+        <button type="button" class="month-btn" data-period="MEI">Mei</button>
+        <button type="button" class="month-btn" data-period="JUN">Juni</button>
+        <button type="button" class="month-btn" data-period="JUL">Juli</button>
+        <button type="button" class="month-btn" data-period="AGU">Agustus</button>
+        <button type="button" class="month-btn" data-period="SEP">September</button>
+        <button type="button" class="month-btn" data-period="OKT">Oktober</button>
+        <button type="button" class="month-btn" data-period="NOV">November</button>
+        <button type="button" class="month-btn" data-period="DES">Desember</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid-6" aria-label="Ringkasan Utama Sejajar">
+      <div class="kpi-card omset">
+        <div class="kpi-title">Omset</div>
+        <div class="kpi-value tabular" id="kpiOmset">Rp 328.607.849.625</div>
+        <div class="kpi-sub">Peredaran usaha</div>
+      </div>
+      <div class="kpi-card hpp">
+        <div class="kpi-title">HPP</div>
+        <div class="kpi-value tabular" id="kpiHpp">Rp 327.927.741.700</div>
+        <div class="kpi-sub tabular" id="kpiHppSub">99,79% dari omset</div>
+      </div>
+      <div class="kpi-card gross">
+        <div class="kpi-title">Laba Kotor</div>
+        <div class="kpi-value tabular" id="kpiGross">Rp 680.107.925</div>
+        <div class="kpi-sub">Omset − HPP</div>
+      </div>
+      <div class="kpi-card expense">
+        <div class="kpi-title">Pengeluaran</div>
+        <div class="kpi-value tabular" id="kpiExpense">Rp 532.060.094</div>
+        <div class="kpi-sub">Ops, switching &amp; non-ops</div>
+      </div>
+      <div class="kpi-card pretax">
+        <div class="kpi-title">Laba (Rugi) Bersih</div>
+        <div class="kpi-value tabular" id="kpiPreTax">Rp 148.047.831</div>
+        <div class="kpi-sub">Sebelum PPh Badan 22%</div>
+      </div>
+      <div class="kpi-card aftertax">
+        <div class="kpi-title">Laba Setelah Pajak</div>
+        <div class="kpi-value tabular" id="kpiAfterTax">Rp 115.477.308</div>
+        <div class="kpi-sub tabular" id="kpiAfterTaxSub">Pajak 22%: Rp 32.570.523</div>
+      </div>
+    </section>
+
+    <section class="eq-card" aria-label="Ekualisasi PPh dan PPN — Omset vs Harga Jual Inc PPN">
+      <div class="card-head">
+        <div>
+          <div class="eyebrow" style="color: var(--indigo); margin-bottom: 2px;">Ekualisasi PPh &amp; PPN</div>
+          <h2 class="card-title" id="eqTitle">Ekualisasi Omset vs Harga Jual Inc PPN — Total (Apr – Des) 2026</h2>
+          <p class="card-desc">Pencocokan khusus nilai <strong>Omset</strong> terhadap <strong>Harga Jual Inc PPN</strong> beserta selisih &amp; estimasi DPP/PPN</p>
+        </div>
+        <div class="eq-controls">
+          <label for="ppnRateSelect">Asumsi Tarif PPN (Simulasi DPP):</label>
+          <select id="ppnRateSelect">
+            <option value="0.11" selected>11%</option>
+            <option value="0.12">12%</option>
+          </select>
+        </div>
+      </div>
+      <div class="eq-metrics">
+        <div class="eq-box">
+          <div class="eq-box-label">Omset (Tercatat)</div>
+          <div class="eq-box-val tabular" id="eqOmset">Rp 328.607.849.625</div>
+          <div class="eq-box-sub">Acuan pada laporan laba rugi</div>
+        </div>
+        <div class="eq-box">
+          <div class="eq-box-label">Harga Jual Inc PPN</div>
+          <div class="eq-box-val tabular" id="eqIncPpn">Rp 328.854.099.625</div>
+          <div class="eq-box-sub">Nilai jual sudah termasuk PPN</div>
+        </div>
+        <div class="eq-box accent">
+          <div class="eq-box-label">Selisih (Harga Jual Inc PPN − Omset)</div>
+          <div class="eq-box-val tabular" id="eqSelisih">Rp 246.250.000</div>
+          <div id="eqStatusBadge" class="eq-status diff">Selisih 0,07% dari Harga Jual Inc PPN</div>
+        </div>
+        <div class="eq-box">
+          <div class="eq-box-label">Estimasi DPP &amp; PPN (dari Inc PPN)</div>
+          <div class="eq-box-val tabular" id="eqDpp">Rp 296.264.954.617</div>
+          <div class="eq-box-sub tabular" id="eqPpnEst">Est. PPN (11%): Rp 32.589.145.008</div>
+        </div>
+      </div>
+      <div class="formula-strip">
+        <strong>Rumus Ekualisasi:</strong> Selisih = <code>Harga Jual Inc PPN − Omset</code>. Estimasi DPP = <code>Harga Jual Inc PPN / (1 + Tarif)</code> dan estimasi PPN = <code>Harga Jual Inc PPN − DPP</code>.
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="plTitle">Alur Laporan Laba Rugi — Total (Apr – Des) 2026</h2>
+            <p class="card-desc">Omset → HPP → Laba Kotor → Pengeluaran → Laba (Rugi) Bersih → Pajak Badan 22% → Laba Setelah Pajak</p>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="pl-table">
+            <thead>
+              <tr>
+                <th>Tahapan Laba Rugi</th>
+                <th class="num">Nilai (IDR)</th>
+                <th class="num">% Omset</th>
+              </tr>
+            </thead>
+            <tbody id="plTableBody"></tbody>
+          </table>
+        </div>
+        <div class="formula-strip">
+          <strong>Aturan Pajak:</strong> Laba (Rugi) Bersih menampilkan nilai minus jika rugi. Jika Laba (Rugi) Bersih &gt; 0, Pajak Badan = 22% × Laba Bersih dan Laba Setelah Pajak = Laba Bersih − Pajak Badan. Jika tidak ada laba (&le; 0), Pajak Badan = <strong>Rp 0</strong> dan Laba Setelah Pajak = <strong>Rp 0</strong>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Laba Kotor, Laba (Rugi) Bersih &amp; Laba Setelah Pajak</h2>
+            <p class="card-desc">Pergerakan bulanan (Juta Rp) April – Desember 2026</p>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="profitChart"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TARGET_SHEET_NAME = "LABA/RUGI PERBULAN";
+
+    const fmtIDR = (n) => {
+      const num = Math.round(Number(n) || 0);
+      const abs = Math.abs(num).toLocaleString("id-ID");
+      return num < 0 ? `(Rp ${abs})` : `Rp ${abs}`;
+    };
+
+    const fmtZeroIfNonPositive = (n) => {
+      const val = Math.max(0, Math.round(Number(n) || 0));
+      return `Rp ${val.toLocaleString("id-ID")}`;
+    };
+
+    const fmtPct = (part, whole) => {
+      if (!whole || whole === 0) return "0,00%";
+      return ((part / whole) * 100).toFixed(2).replace(".", ",") + "%";
+    };
+
+    const MONTH_DEFS = [
+      { key: "APR", label: "April", aliases: ["APRIL", "APR"] },
+      { key: "MEI", label: "Mei", aliases: ["MEI", "MAY"] },
+      { key: "JUN", label: "Juni", aliases: ["JUNI", "JUN"] },
+      { key: "JUL", label: "Juli", aliases: ["JULI", "JULY", "JUL"] },
+      { key: "AGU", label: "Agustus", aliases: ["AGUSTUS", "AGU", "AUGUST"] },
+      { key: "SEP", label: "September", aliases: ["SEPTEMBER", "SEP", "SEPT"] },
+      { key: "OKT", label: "Oktober", aliases: ["OKTOBER", "OKT", "OCTOBER"] },
+      { key: "NOV", label: "November", aliases: ["NOVEMBER", "NOV"] },
+      { key: "DES", label: "Desember", aliases: ["DESEMBER", "DES", "DECEMBER"] }
+    ];
+
+    const DEFAULT_RAW_ROWS = [
+      { key: "APR", label: "April", omset: 40003886270, hargaJualIncPpn: 40003886270, hpp: 39876231850, ops: 40661718, switching: 28145425, nonOps: 200000 },
+      { key: "MEI", label: "Mei", omset: 32901187875, hargaJualIncPpn: 32901187875, hpp: 32803220550, ops: 30464509, switching: 44986830, nonOps: 180000 },
+      { key: "JUN", label: "Juni", omset: 47304956000, hargaJualIncPpn: 47304956000, hpp: 47149904750, ops: 27607485, switching: 54196170, nonOps: 225000 },
+      { key: "JUL", label: "Juli", omset: 40506357325, hargaJualIncPpn: 40506357325, hpp: 40393518950, ops: 27299485, switching: 42306705, nonOps: 225000 },
+      { key: "AGU", label: "Agustus", omset: 38476046475, hargaJualIncPpn: 38476046475, hpp: 38444536500, ops: 28799485, switching: 28905205, nonOps: 200000 },
+      { key: "SEP", label: "September", omset: 36280349825, hargaJualIncPpn: 36280349825, hpp: 36237918650, ops: 28845285, switching: 20226745, nonOps: 225000 },
+      { key: "OKT", label: "Oktober", omset: 49150917675, hargaJualIncPpn: 49150917675, hpp: 49065424900, ops: 29697285, switching: 25203080, nonOps: 225000 },
+      { key: "NOV", label: "November", omset: 27530737150, hargaJualIncPpn: 27530737150, hpp: 27515278150, ops: 29262285, switching: 0, nonOps: 200000 },
+      { key: "DES", label: "Desember", omset: 9148505500, hargaJualIncPpn: 9148505500, hpp: 9121783700, ops: 29810273, switching: 0, nonOps: 200000 }
+    ];
+
+    let rows = [];
+    let totalAll = null;
+    let currentKey = "ALL";
+    let profitChart = null;
+
+    function buildComputedState(rawList) {
+      rows = rawList.map(r => {
+        const omset = Math.round(Number(r.omset) || 0);
+        const hargaJualIncPpn = Math.round(Number(r.hargaJualIncPpn ?? omset) || 0);
+        const hpp = Math.round(Number(r.hpp) || 0);
+        const ops = Math.round(Number(r.ops) || 0);
+        const switching = Math.round(Number(r.switching) || 0);
+        const nonOps = Math.round(Number(r.nonOps) || 0);
+        const labaKotor = omset - hpp;
+        const totalBeban = ops + switching + nonOps;
+        const labaBersih = labaKotor - totalBeban;
+        const pajak22 = labaBersih > 0 ? Math.round(labaBersih * 0.22) : 0;
+        const labaStlhPajak = labaBersih > 0 ? Math.max(0, labaBersih - pajak22) : 0;
+        const selisihEq = hargaJualIncPpn - omset;
+        return { ...r, omset, hargaJualIncPpn, hpp, ops, switching, nonOps, labaKotor, totalBeban, labaBersih, pajak22, labaStlhPajak, selisihEq };
+      });
+
+      const totalLabaKotor = rows.reduce((s, r) => s + r.labaKotor, 0);
+      const totalBeban = rows.reduce((s, r) => s + r.totalBeban, 0);
+      const totalLabaBersih = totalLabaKotor - totalBeban;
+      const totalPajak22 = totalLabaBersih > 0 ? Math.round(totalLabaBersih * 0.22) : 0;
+      const totalLabaStlhPajak = totalLabaBersih > 0 ? Math.max(0, totalLabaBersih - totalPajak22) : 0;
+      const totalOmsetVal = rows.reduce((s, r) => s + r.omset, 0);
+      const totalIncPpnVal = rows.reduce((s, r) => s + r.hargaJualIncPpn, 0);
+
+      totalAll = {
+        label: "Total (Apr–Des)",
+        omset: totalOmsetVal,
+        hargaJualIncPpn: totalIncPpnVal,
+        selisihEq: totalIncPpnVal - totalOmsetVal,
+        hpp: rows.reduce((s, r) => s + r.hpp, 0),
+        ops: rows.reduce((s, r) => s + r.ops, 0),
+        switching: rows.reduce((s, r) => s + r.switching, 0),
+        nonOps: rows.reduce((s, r) => s + r.nonOps, 0),
+        labaKotor: totalLabaKotor,
+        totalBeban,
+        labaBersih: totalLabaBersih,
+        pajak22: totalPajak22,
+        labaStlhPajak: totalLabaStlhPajak
+      };
+    }
+
+    function updateChart() {
+      if (!profitChart) return;
+      profitChart.data.labels = rows.map(r => r.label);
+      profitChart.data.datasets[0].data = rows.map(r => +(r.labaKotor / 1e6).toFixed(2));
+      profitChart.data.datasets[1].data = rows.map(r => +(r.labaBersih / 1e6).toFixed(2));
+      profitChart.data.datasets[2].data = rows.map(r => +(r.labaStlhPajak / 1e6).toFixed(2));
+      profitChart.update();
+    }
+
+    function updateEqualization(d) {
+      const rate = parseFloat(document.getElementById("ppnRateSelect").value) || 0.11;
+      const ratePctLabel = (rate * 100).toFixed(0) + "%";
+      const dppEst = Math.round(d.hargaJualIncPpn / (1 + rate));
+      const ppnEst = d.hargaJualIncPpn - dppEst;
+      const selisih = d.hargaJualIncPpn - d.omset;
+
+      document.getElementById("eqTitle").textContent = `Ekualisasi Omset vs Harga Jual Inc PPN — ${d.label} 2026`;
+      document.getElementById("eqOmset").textContent = fmtIDR(d.omset);
+      document.getElementById("eqIncPpn").textContent = fmtIDR(d.hargaJualIncPpn);
+
+      const selisihEl = document.getElementById("eqSelisih");
+      selisihEl.textContent = fmtIDR(selisih);
+      selisihEl.className = `eq-box-val tabular ${selisih < 0 ? "negative" : ""}`;
+
+      const statusBadge = document.getElementById("eqStatusBadge");
+      if (selisih === 0) {
+        statusBadge.className = "eq-status match";
+        statusBadge.textContent = "Setara (Omset = Harga Jual Inc PPN)";
+      } else {
+        statusBadge.className = "eq-status diff";
+        statusBadge.textContent = `Selisih ${fmtPct(selisih, d.hargaJualIncPpn)} dari Harga Jual Inc PPN`;
+      }
+
+      document.getElementById("eqDpp").textContent = fmtIDR(dppEst);
+      document.getElementById("eqPpnEst").textContent = `Est. PPN (${ratePctLabel}): ${fmtIDR(ppnEst)}`;
+    }
+
+    function selectPeriod(key) {
+      currentKey = key;
+      document.querySelectorAll(".month-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.period === key);
+      });
+
+      const d = key === "ALL" ? totalAll : (rows.find(r => r.key === key) || totalAll);
+      document.getElementById("activePeriodBadge").textContent = `Periode Aktif: ${d.label} 2026`;
+      document.getElementById("periodStatusNote").textContent = key === "ALL"
+        ? "Menampilkan akumulasi April s.d. Desember 2026"
+        : `Menampilkan data periode ${d.label} 2026`;
+
+      document.getElementById("kpiOmset").textContent = fmtIDR(d.omset);
+      document.getElementById("kpiHpp").textContent = fmtIDR(d.hpp);
+      document.getElementById("kpiHppSub").textContent = `${fmtPct(d.hpp, d.omset)} dari omset`;
+      document.getElementById("kpiGross").textContent = fmtIDR(d.labaKotor);
+      document.getElementById("kpiGross").className = `kpi-value tabular ${d.labaKotor < 0 ? "negative" : ""}`;
+      document.getElementById("kpiExpense").textContent = fmtIDR(d.totalBeban);
+
+      const preTaxEl = document.getElementById("kpiPreTax");
+      preTaxEl.textContent = fmtIDR(d.labaBersih);
+      preTaxEl.className = `kpi-value tabular ${d.labaBersih < 0 ? "negative" : ""}`;
+
+      document.getElementById("kpiAfterTax").textContent = fmtZeroIfNonPositive(d.labaStlhPajak);
+      document.getElementById("kpiAfterTaxSub").textContent = d.labaBersih > 0
+        ? `Pajak 22%: ${fmtZeroIfNonPositive(d.pajak22)}`
+        : "Tidak ada laba → Pajak: Rp 0";
+
+      updateEqualization(d);
+
+      document.getElementById("plTitle").textContent = `Alur Laporan Laba Rugi — ${d.label} 2026`;
+      document.getElementById("plTableBody").innerHTML = `
+        <tr>
+          <td><strong>1. Omset</strong></td>
+          <td class="num tabular"><strong>${fmtIDR(d.omset)}</strong></td>
+          <td class="num tabular">100,00%</td>
+        </tr>
+        <tr>
+          <td><strong>2. HPP</strong></td>
+          <td class="num tabular">${fmtIDR(d.hpp)}</td>
+          <td class="num tabular">${fmtPct(d.hpp, d.omset)}</td>
+        </tr>
+        <tr class="highlight">
+          <td>3. Laba Kotor (Omset − HPP)</td>
+          <td class="num tabular ${d.labaKotor < 0 ? "negative" : ""}">${fmtIDR(d.labaKotor)}</td>
+          <td class="num tabular">${fmtPct(d.labaKotor, d.omset)}</td>
+        </tr>
+        <tr class="indent">
+          <td>Beban Operasional &amp; Gaji</td>
+          <td class="num tabular">${fmtIDR(d.ops)}</td>
+          <td class="num tabular">${fmtPct(d.ops, d.omset)}</td>
+        </tr>
+        <tr class="indent">
+          <td>Beban Switching Finnet</td>
+          <td class="num tabular">${fmtIDR(d.switching)}</td>
+          <td class="num tabular">${fmtPct(d.switching, d.omset)}</td>
+        </tr>
+        <tr class="indent">
+          <td>Beban Non-Operasional</td>
+          <td class="num tabular">${fmtIDR(d.nonOps)}</td>
+          <td class="num tabular">${fmtPct(d.nonOps, d.omset)}</td>
+        </tr>
+        <tr class="subtotal">
+          <td>4. Total Pengeluaran</td>
+          <td class="num tabular">${fmtIDR(d.totalBeban)}</td>
+          <td class="num tabular">${fmtPct(d.totalBeban, d.omset)}</td>
+        </tr>
+        <tr class="highlight">
+          <td>5. Laba (Rugi) Bersih (Laba Kotor − Pengeluaran)</td>
+          <td class="num tabular ${d.labaBersih < 0 ? "negative" : ""}">${fmtIDR(d.labaBersih)}</td>
+          <td class="num tabular">${fmtPct(d.labaBersih, d.omset)}</td>
+        </tr>
+        <tr>
+          <td><strong>6. Pajak Badan (22% — 0 jika tidak laba)</strong></td>
+          <td class="num tabular">${fmtZeroIfNonPositive(d.pajak22)}</td>
+          <td class="num tabular">${fmtPct(d.pajak22, d.omset)}</td>
+        </tr>
+        <tr class="final-net">
+          <td>7. Laba Setelah Pajak (0 jika tidak laba)</td>
+          <td class="num tabular">${fmtZeroIfNonPositive(d.labaStlhPajak)}</td>
+          <td class="num tabular">${fmtPct(d.labaStlhPajak, d.omset)}</td>
+        </tr>
+      `;
+    }
+
+    function isLabaRugiSheetName(name) {
+      const norm = String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      return norm.includes("labarugiperbulan") || norm === "labarugi";
+    }
+
+    function parseSheetIdAndGid(input) {
+      const str = String(input || "").trim();
+      const idMatch = str.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      const gidMatch = str.match(/[?&#]gid=([0-9]+)/);
+      return {
+        sheetId: idMatch ? idMatch[1] : "1JdjoJStNL2WnLjdvokSLUFqoV7tthSh8B4UsbAXNg3Y",
+        gid: gidMatch ? gidMatch[1] : "769601211"
+      };
+    }
+
+    function parseNumCell(v) {
+      if (typeof v === "number") return isFinite(v) ? Math.round(v) : 0;
+      if (v === null || v === undefined) return 0;
+      let s = String(v).trim();
+      if (!s) return 0;
+      const isParenNegative = /^\(.*\)$/.test(s);
+      s = s.replace(/^[(\s]+|[)\s]+$/g, "");
+      const cleaned = s
+        .replace(/[^\d.,-]/g, "")
+        .replace(/\.(?=\d{3}(\D|$))/g, "")
+        .replace(",", ".");
+      let n = parseFloat(cleaned);
+      if (isNaN(n)) return 0;
+      if (isParenNegative && n > 0) n = -n;
+      return Math.round(n);
+    }
+
+    function detectMonth(text) {
+      const up = String(text || "").trim().toUpperCase();
+      for (const m of MONTH_DEFS) {
+        if (up === m.key || up === m.label.toUpperCase()) return m.key;
+        for (const al of m.aliases) {
+          if (new RegExp(`(^|[^A-Z0-9])${al}([^A-Z0-9]|$)`).test(up)) return m.key;
+        }
+      }
+      return null;
+    }
+
+    function extractMonthsFromAoa(aoa) {
+      const foundByMonth = {};
+      if (!Array.isArray(aoa) || !aoa.length) return foundByMonth;
+
+      // Mode 1: Tabel horizontal (kolom Bulan/Periode, Omset, HPP, dll.)
+      for (let r = 0; r < aoa.length; r++) {
+        const row = aoa[r] || [];
+        const headers = row.map(c => String(c || "").trim().toLowerCase());
+        const idxBulan = headers.findIndex(h => h === "bulan" || h === "periode" || h === "month");
+        const idxOmset = headers.findIndex(h => h === "omset" || h === "pendapatan");
+        const idxHpp = headers.findIndex(h => h === "hpp" || h.includes("beban pokok"));
+        if (idxBulan !== -1 && idxOmset !== -1 && idxHpp !== -1) {
+          const idxIncPpn = headers.findIndex(h => h.includes("inc ppn") || h.includes("harga jual"));
+          const idxOps = headers.findIndex(h => h.includes("operasional") && !h.includes("non"));
+          const idxSw = headers.findIndex(h => h.includes("switching"));
+          const idxNon = headers.findIndex(h => h.includes("non operasional") || h.includes("non-operasional"));
+
+          for (let rr = r + 1; rr < aoa.length; rr++) {
+            const dRow = aoa[rr] || [];
+            const rawBulan = String(dRow[idxBulan] || "").trim().toUpperCase();
+            if (!rawBulan || rawBulan.includes("TOTAL") || rawBulan.includes("JUMLAH") || rawBulan.includes("AKUMULASI")) continue;
+            const mKey = detectMonth(rawBulan);
+            if (!mKey) continue;
+            const omset = parseNumCell(dRow[idxOmset]);
+            const hpp = parseNumCell(dRow[idxHpp]);
+            if (omset !== 0 || hpp !== 0) {
+              foundByMonth[mKey] = {
+                omset,
+                hargaJualIncPpn: idxIncPpn !== -1 ? parseNumCell(dRow[idxIncPpn]) : omset,
+                hpp,
+                ops: idxOps !== -1 ? parseNumCell(dRow[idxOps]) : undefined,
+                switching: idxSw !== -1 ? parseNumCell(dRow[idxSw]) : undefined,
+                nonOps: idxNon !== -1 ? parseNumCell(dRow[idxNon]) : undefined
+              };
+            }
+          }
+          if (Object.keys(foundByMonth).length > 0) return foundByMonth;
+        }
+      }
+
+      // Mode 2: Blok vertikal per bulan di sheet LABA/RUGI PERBULAN
+      let activeMonth = null;
+      let inDetail = false;
+      const temp = {};
+
+      const ensureBucket = (mk) => {
+        if (!temp[mk]) {
+          temp[mk] = {
+            hasOmset: false, omset: 0,
+            hasInc: false, inc: 0,
+            hasHpp: false, hpp: 0,
+            hasOps: false, ops: 0,
+            hasSw: false, switching: 0,
+            hasNon: false, nonOps: 0,
+            hasTotalExp: false, totalExp: 0
+          };
+        }
+        return temp[mk];
+      };
+
+      const findFirstNumberAfter = (rowArr, startIdx) => {
+        for (let c = startIdx + 1; c < rowArr.length; c++) {
+          const raw = rowArr[c];
+          if (raw === null || raw === undefined || String(raw).trim() === "") continue;
+          const num = parseNumCell(raw);
+          if (num !== 0 || /^0([.,]0+)?$/.test(String(raw).trim())) {
+            return { found: true, val: num };
+          }
+        }
+        return { found: false, val: 0 };
+      };
+
+      for (let r = 0; r < aoa.length; r++) {
+        const row = aoa[r] || [];
+        const rowJoined = row.map(c => String(c || "")).join(" ").toUpperCase();
+        const isGrandTotalRow =
+          rowJoined.includes("TOTAL") ||
+          rowJoined.includes("AKUMULASI") ||
+          rowJoined.includes("S/D") ||
+          rowJoined.includes("SD ") ||
+          rowJoined.includes("TAHUN");
+
+        let headerMonth = null;
+        if (!isGrandTotalRow) {
+          if (rowJoined.includes("BULAN") || rowJoined.includes("REKAP") || rowJoined.includes("PERIODE") || rowJoined.includes("LAPORAN")) {
+            const parts = rowJoined.split(/[^A-Z0-9]+/);
+            for (const p of parts) {
+              const mk = detectMonth(p);
+              if (mk) { headerMonth = mk; break; }
+            }
+          }
+          if (!headerMonth) {
+            for (let c = 0; c < Math.min(row.length, 6); c++) {
+              const cellStr = String(row[c] || "").trim();
+              if (!cellStr || cellStr.length > 24) continue;
+              const mk = detectMonth(cellStr);
+              if (mk) {
+                headerMonth = mk;
+                break;
+              }
+            }
+          }
+        }
+
+        if (headerMonth) {
+          activeMonth = headerMonth;
+          inDetail = false;
+          ensureBucket(activeMonth);
+          continue;
+        }
+
+        if (!activeMonth || isGrandTotalRow) continue;
+        const item = ensureBucket(activeMonth);
+
+        for (let c = 0; c < row.length; c++) {
+          const label = String(row[c] || "").replace(/[:\s]+$/g, "").trim().toLowerCase();
+          if (!label || !isNaN(Number(label.replace(/[.,]/g, "")))) continue;
+
+          if (label === "unsur biaya") { inDetail = true; break; }
+          if (label === "beban operasional" && item.hasOps) { inDetail = true; break; }
+          if (inDetail) break;
+
+          if (
+            label === "laba kotor" ||
+            label === "laba bersih sebelum pajak" ||
+            label === "laba bersih" ||
+            label === "pajak"
+          ) {
+            continue;
+          }
+
+          const numRes = findFirstNumberAfter(row, c);
+          if (!numRes.found) continue;
+          const val = numRes.val;
+
+          if ((label === "pendapatan" || label === "omset" || label.startsWith("pendapatan")) && !item.hasOmset) {
+            item.omset = val; item.hasOmset = true; break;
+          } else if ((label.includes("harga jual") || label.includes("inc ppn")) && !item.hasInc) {
+            item.inc = val; item.hasInc = true; break;
+          } else if ((label.includes("beban pokok penjualan") || label === "hpp") && !item.hasHpp) {
+            item.hpp = val; item.hasHpp = true; break;
+          } else if (label.includes("beban switching") && !item.hasSw) {
+            item.switching = val; item.hasSw = true; break;
+          } else if (label === "beban operasional" && !item.hasOps) {
+            item.ops = val; item.hasOps = true; break;
+          } else if ((label.includes("beban non operasional") || label.includes("beban non-operasional")) && !item.hasNon) {
+            item.nonOps = val; item.hasNon = true; break;
+          } else if (label.includes("total pengeluaran") || label.includes("total beban")) {
+            item.totalExp = val; item.hasTotalExp = true; break;
+          }
+        }
+      }
+
+      for (const mk of Object.keys(temp)) {
+        const it = temp[mk];
+        if (it.hasOmset || it.hasHpp || it.hasOps || it.hasSw || it.hasNon) {
+          let finalOps = it.hasOps ? it.ops : undefined;
+          let finalSw = it.hasSw ? it.switching : undefined;
+          let finalNon = it.hasNon ? it.nonOps : undefined;
+          if (finalOps === undefined && finalSw === undefined && finalNon === undefined && it.hasTotalExp) {
+            finalOps = it.totalExp;
+            finalSw = 0;
+            finalNon = 0;
+          }
+          foundByMonth[mk] = {
+            omset: it.hasOmset ? it.omset : 0,
+            hargaJualIncPpn: it.hasInc ? it.inc : (it.hasOmset ? it.omset : 0),
+            hpp: it.hasHpp ? it.hpp : 0,
+            ops: finalOps,
+            switching: finalSw,
+            nonOps: finalNon
+          };
+        }
+      }
+
+      return foundByMonth;
+    }
+
+    function parseGvizTable(gvizObj) {
+      const rawRows = (gvizObj.table && gvizObj.table.rows) || [];
+      if (!rawRows.length) return null;
+      const colsHeader = (gvizObj.table && gvizObj.table.cols) || [];
+      const aoa = [];
+      if (colsHeader.some(c => c && c.label)) {
+        aoa.push(colsHeader.map(c => (c && c.label ? c.label : "")));
+      }
+      for (const r of rawRows) {
+        aoa.push((r.c || []).map(cell => (cell && cell.v !== undefined && cell.v !== null ? cell.v : "")));
+      }
+      return extractMonthsFromAoa(aoa);
+    }
+
+    function setSyncState(mode, message) {
+      const dot = document.getElementById("syncDot");
+      const statusEl = document.getElementById("syncStatusText");
+      dot.className = "dot" + (mode === "syncing" ? " syncing" : mode === "fallback" ? " fallback" : "");
+      statusEl.textContent = message;
+    }
+
+    function parseCsvTextToAoa(csvText) {
+      if (!csvText || typeof csvText !== "string") return [];
+      const trimmed = csvText.trim();
+      if (/^<!doctype html>|^<html/i.test(trimmed)) {
+        throw new Error("Sheet tidak publik / butuh login Google");
+      }
+      if (typeof XLSX !== "undefined") {
+        const wb = XLSX.read(csvText, { type: "string" });
+        const firstSheet = wb.SheetNames[0];
+        if (!firstSheet) return [];
+        return XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { header: 1, defval: "" });
+      }
+      return trimmed.split(/\r?\n/).map(line => line.split(","));
+    }
+
+    async function fetchSheetCsvDirect(sheetId, gid) {
+      const bust = Date.now();
+      const endpoints = [
+        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/export?format=csv&gid=${encodeURIComponent(gid)}&_=${bust}`,
+        `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&gid=${encodeURIComponent(gid)}&_=${bust}`
+      ];
+      let lastErr = null;
+      for (const ep of endpoints) {
+        try {
+          const resp = await fetch(ep, { cache: "no-store" });
+          if (!resp.ok) { lastErr = new Error(`HTTP ${resp.status}`); continue; }
+          const txt = await resp.text();
+          const aoa = parseCsvTextToAoa(txt);
+          if (aoa && aoa.length > 0) return aoa;
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error("Gagal mengambil CSV Google Sheet");
+    }
+
+    function fetchSheetViaJsonp(sheetId, gid) {
+      return new Promise((resolve, reject) => {
+        const cbName = "gvizLabaRugiCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => { cleanup(); reject(new Error("Timeout saat mengambil data Google Sheet")); }, 9000);
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        window[cbName] = (payload) => {
+          cleanup();
+          if (!payload || payload.status === "error") {
+            const msg = (payload && payload.errors && payload.errors[0] && payload.errors[0].detailed_message)
+              ? payload.errors[0].detailed_message
+              : "Respon Google Sheet error atau belum publik";
+            reject(new Error(msg));
+            return;
+          }
+          resolve(payload);
+        };
+        script.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?gid=${encodeURIComponent(gid)}&tqx=responseHandler:${cbName}&_=${Date.now()}`;
+        script.onerror = () => { cleanup(); reject(new Error("Gagal memuat endpoint Google Sheet")); };
+        document.body.appendChild(script);
+      });
+    }
+
+    const SHEET_LINK_STORAGE_KEY = "sakura_lr_only_sheet_url_v1_2_9";
+    const STORAGE_KEY = "sakura_lr_only_rows_v1_2_9";
+
+    function saveSheetUrl(url) { try { localStorage.setItem(SHEET_LINK_STORAGE_KEY, url); } catch (e) {} }
+    function loadSavedSheetUrl() { try { return localStorage.getItem(SHEET_LINK_STORAGE_KEY); } catch (e) { return null; } }
+    function saveRowsToLocal(dataRows, sourceLabel) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ rows: dataRows, sourceLabel, savedAt: new Date().toISOString() })); } catch (e) {}
+    }
+    function loadRowsFromLocal() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+
+    const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1JdjoJStNL2WnLjdvokSLUFqoV7tthSh8B4UsbAXNg3Y/edit?gid=769601211#gid=769601211";
+    let pendingSheetRows = null;
+    let pendingSheetSourceLabel = "";
+
+    function getCurrentComparableRows() {
+      return rows.map(r => ({
+        key: r.key,
+        omset: r.omset,
+        hargaJualIncPpn: r.hargaJualIncPpn,
+        hpp: r.hpp,
+        ops: r.ops,
+        switching: r.switching,
+        nonOps: r.nonOps
+      }));
+    }
+
+    function rowsAreDifferent(a, b) {
+      return JSON.stringify(a) !== JSON.stringify(b);
+    }
+
+    function hideChangePrompt() {
+      pendingSheetRows = null;
+      pendingSheetSourceLabel = "";
+      const applyBtn = document.getElementById("applySheetUpdateBtn");
+      if (applyBtn) applyBtn.style.display = "none";
+      const titleEl = document.getElementById("sheetChangeTitle");
+      if (titleEl) titleEl.innerHTML = 'Notifikasi Sumber Data: Sheet <code>LABA/RUGI PERBULAN</code>';
+    }
+
+    function showChangePrompt(changedMonthLabels, sourceLabel) {
+      const applyBtn = document.getElementById("applySheetUpdateBtn");
+      const titleEl = document.getElementById("sheetChangeTitle");
+      if (titleEl) {
+        titleEl.innerHTML = `Perubahan Terdeteksi di Google Sheet (<code>LABA/RUGI PERBULAN</code>) • ${changedMonthLabels}`;
+      }
+      if (applyBtn) {
+        applyBtn.style.display = "inline-block";
+        applyBtn.dataset.sourceLabel = sourceLabel;
+      }
+    }
+
+    async function syncFromGoogleSheet(silent = false) {
+      const urlVal = (loadSavedSheetUrl() || DEFAULT_SHEET_URL).trim();
+      const { sheetId, gid } = parseSheetIdAndGid(urlVal);
+      if (!silent) setSyncState("syncing", `Memeriksa data acuan di Google Sheet (gid=${gid})...`);
+
+      try {
+        let extracted = null;
+        let sourceNote = "";
+
+        try {
+          const payload = await fetchSheetViaJsonp(sheetId, gid);
+          extracted = parseGvizTable(payload);
+          sourceNote = "GViz";
+        } catch (gvizErr) {
+          const aoa = await fetchSheetCsvDirect(sheetId, gid);
+          extracted = extractMonthsFromAoa(aoa);
+          sourceNote = "CSV";
+        }
+
+        const matchedKeys = extracted ? Object.keys(extracted) : [];
+        const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+        if (matchedKeys.length > 0) {
+          const candidateRows = DEFAULT_RAW_ROWS.map(base => {
+            const m = extracted[base.key];
+            if (!m) return base;
+            const hasExplicitInc = (m.hargaJualIncPpn !== undefined && m.hargaJualIncPpn !== m.omset);
+            return {
+              ...base,
+              omset: m.omset,
+              hargaJualIncPpn: hasExplicitInc ? m.hargaJualIncPpn : m.omset,
+              hpp: m.hpp,
+              ops: m.ops !== undefined ? m.ops : base.ops,
+              switching: m.switching !== undefined ? m.switching : base.switching,
+              nonOps: m.nonOps !== undefined ? m.nonOps : base.nonOps
+            };
+          });
+
+          const currentSnap = getCurrentComparableRows();
+          const candidateSnap = candidateRows.map(r => ({
+            key: r.key,
+            omset: r.omset,
+            hargaJualIncPpn: r.hargaJualIncPpn,
+            hpp: r.hpp,
+            ops: r.ops,
+            switching: r.switching,
+            nonOps: r.nonOps
+          }));
+
+          if (rowsAreDifferent(currentSnap, candidateSnap)) {
+            const changedLabels = candidateRows
+              .filter((r, idx) => JSON.stringify(r) !== JSON.stringify(currentSnap[idx]))
+              .map(r => r.label)
+              .join(", ");
+            pendingSheetRows = candidateRows;
+            pendingSheetSourceLabel = `Sheet LABA/RUGI PERBULAN (${sourceNote}, gid=${gid})`;
+            showChangePrompt(changedLabels || "beberapa bulan", pendingSheetSourceLabel);
+            setSyncState("fallback", `Ada perubahan angka di Google Sheet pada ${changedLabels || "data bulan"} (cek pukul ${nowStr}). Klik "Terapkan Perubahan Sheet" untuk memperbarui.`);
+          } else {
+            hideChangePrompt();
+            setSyncState("ok", `Tidak ada perubahan data di Google Sheet (${sourceNote} • ${TARGET_SHEET_NAME}, dicek pukul ${nowStr})`);
+          }
+        } else {
+          setSyncState("fallback", `Acuan aktif • Terhubung pukul ${nowStr} (gid=${gid}), data sheet belum terbaca`);
+        }
+      } catch (err) {
+        const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        setSyncState("fallback", `Acuan Apr–Des 2026 aktif • Cek (${nowStr}): ${err.message}`);
+      }
+    }
+
+    function handleUploadedFile(file) {
+      if (!file) return;
+      if (typeof XLSX === "undefined") {
+        setSyncState("fallback", "Library pembaca Excel belum termuat");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+
+          const targetSheets = workbook.SheetNames.filter(sn => isLabaRugiSheetName(sn));
+          const sheetsToRead = targetSheets.length > 0
+            ? targetSheets
+            : (file.name.toLowerCase().endsWith(".csv") ? workbook.SheetNames.slice(0, 1) : []);
+
+          if (sheetsToRead.length === 0) {
+            document.getElementById("uploadStatusText").innerHTML =
+              `<span class="negative"><strong>Sheet "${TARGET_SHEET_NAME}" tidak ditemukan di "${file.name}".</strong></span> (Tab tersedia: <em>${workbook.SheetNames.join(", ")}</em>).`;
+            setSyncState("fallback", "Sheet LABA/RUGI PERBULAN tidak ditemukan");
+            return;
+          }
+
+          const mergedMonths = {};
+          sheetsToRead.forEach(sn => {
+            const ws = workbook.Sheets[sn];
+            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+            const extracted = extractMonthsFromAoa(aoa);
+            Object.keys(extracted).forEach(mk => { mergedMonths[mk] = extracted[mk]; });
+          });
+
+          const matchedKeys = Object.keys(mergedMonths);
+          if (matchedKeys.length === 0) {
+            document.getElementById("uploadStatusText").innerHTML =
+              `<span class="negative"><strong>Data bulan tidak terbaca pada sheet ${TARGET_SHEET_NAME} di "${file.name}".</strong></span>`;
+            setSyncState("fallback", "Data pada LABA/RUGI PERBULAN belum terbaca");
+            return;
+          }
+
+          const updatedRows = DEFAULT_RAW_ROWS.map(base => {
+            const m = mergedMonths[base.key];
+            if (!m) return base;
+            return {
+              ...base,
+              omset: m.omset,
+              hargaJualIncPpn: m.hargaJualIncPpn !== undefined ? m.hargaJualIncPpn : m.omset,
+              hpp: m.hpp,
+              ops: m.ops !== undefined ? m.ops : base.ops,
+              switching: m.switching !== undefined ? m.switching : base.switching,
+              nonOps: m.nonOps !== undefined ? m.nonOps : base.nonOps
+            };
+          });
+
+          buildComputedState(updatedRows);
+          updateChart();
+          selectPeriod(currentKey);
+          saveRowsToLocal(updatedRows, `${file.name} [${TARGET_SHEET_NAME}]`);
+
+          const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          const monthLabels = matchedKeys.map(k => (MONTH_DEFS.find(x => x.key === k) || { label: k }).label).join(", ");
+          document.getElementById("uploadStatusText").innerHTML =
+            `<strong>Aktif dari sheet ${TARGET_SHEET_NAME} ("${file.name}")</strong> • ${matchedKeys.length} bulan (${monthLabels}) • ${nowStr}`;
+          setSyncState("ok", `Data dari ${TARGET_SHEET_NAME} ("${file.name}") (${nowStr})`);
+        } catch (err) {
+          document.getElementById("uploadStatusText").innerHTML =
+            `<span class="negative"><strong>Error membaca file:</strong> ${err.message}</span>`;
+          setSyncState("fallback", "Gagal memproses file upload");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadExcelTemplate() {
+      if (typeof XLSX === "undefined") return;
+      const aoa = [
+        ["Bulan", "Omset", "Harga Jual Inc PPN", "HPP", "Beban Operasional", "Beban Switching", "Beban Non-Operasional"],
+        ...rows.map(r => [r.label, r.omset, r.hargaJualIncPpn, r.hpp, r.ops, r.switching, r.nonOps])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "LABA_RUGI_PERBULAN");
+      XLSX.writeFile(wb, "Template-LABA-RUGI-PERBULAN-PT-Sakura-Inti-Perkasa.xlsx");
+    }
+
+    document.querySelectorAll(".month-btn").forEach(btn => {
+      btn.addEventListener("click", () => selectPeriod(btn.dataset.period));
+    });
+
+    document.getElementById("ppnRateSelect").addEventListener("change", () => {
+      const d = currentKey === "ALL" ? totalAll : (rows.find(r => r.key === currentKey) || totalAll);
+      updateEqualization(d);
+    });
+
+    document.getElementById("applySheetUpdateBtn").addEventListener("click", () => {
+      if (!pendingSheetRows) return;
+      buildComputedState(pendingSheetRows);
+      updateChart();
+      selectPeriod(currentKey);
+      saveRowsToLocal(pendingSheetRows, pendingSheetSourceLabel || TARGET_SHEET_NAME);
+      const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      hideChangePrompt();
+      setSyncState("ok", `Perubahan dari Google Sheet diterapkan pukul ${nowStr}`);
+    });
+
+    buildComputedState(DEFAULT_RAW_ROWS);
+    selectPeriod("ALL");
+
+    try {
+      const chartCanvas = document.getElementById("profitChart");
+      if (typeof Chart !== "undefined" && chartCanvas) {
+        profitChart = new Chart(chartCanvas.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: rows.map(r => r.label),
+            datasets: [
+              {
+                label: "Laba Kotor (Juta Rp)",
+                data: rows.map(r => +(r.labaKotor / 1e6).toFixed(2)),
+                backgroundColor: "rgba(15, 118, 110, 0.85)",
+                borderRadius: 6
+              },
+              {
+                label: "Laba (Rugi) Bersih (Juta Rp)",
+                data: rows.map(r => +(r.labaBersih / 1e6).toFixed(2)),
+                backgroundColor: "rgba(2, 132, 199, 0.85)",
+                borderRadius: 6
+              },
+              {
+                label: "Laba Setelah Pajak (Juta Rp)",
+                data: rows.map(r => +(r.labaStlhPajak / 1e6).toFixed(2)),
+                backgroundColor: "rgba(4, 120, 87, 0.88)",
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { left: 12, right: 12, top: 8, bottom: 4 } },
+            plugins: {
+              legend: { position: "top", labels: { font: { family: "Plus Jakarta Sans", size: 12 } } },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: Rp ${Number(ctx.parsed.y).toLocaleString("id-ID")} Jt`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { family: "Plus Jakarta Sans", size: 11 }, maxRotation: 35, minRotation: 25 }
+              },
+              y: {
+                ticks: {
+                  font: { family: "Plus Jakarta Sans", size: 11 },
+                  callback: (v) => `Rp ${Number(v).toLocaleString("id-ID")}Jt`
+                }
+              }
+            }
+          }
+        });
+      }
+    } catch (e) {}
+
+    const dropZone = document.getElementById("uploadDropZone");
+    const fileInput = document.getElementById("fileUploadInput");
+    document.getElementById("chooseFileBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) { handleUploadedFile(e.target.files[0]); e.target.value = ""; }
+    });
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault(); dropZone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) handleUploadedFile(e.dataTransfer.files[0]);
+    });
+    document.getElementById("downloadTplBtn").addEventListener("click", downloadExcelTemplate);
+
+    document.getElementById("resetDefaultBtn").addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      hideChangePrompt();
+      buildComputedState(DEFAULT_RAW_ROWS);
+      updateChart();
+      selectPeriod(currentKey);
+      document.getElementById("uploadStatusText").textContent =
+        "Data dikembalikan ke acuan khusus sheet LABA/RUGI PERBULAN (April – Desember 2026).";
+      setSyncState("ok", "Menggunakan data acuan khusus sheet LABA/RUGI PERBULAN");
+    });
+
+
+
+    const cachedUpload = loadRowsFromLocal();
+    if (cachedUpload && Array.isArray(cachedUpload.rows) && cachedUpload.rows.length) {
+      buildComputedState(cachedUpload.rows);
+      updateChart();
+      selectPeriod("ALL");
+      setSyncState("ok", `Memuat cache terakhir (${cachedUpload.sourceLabel}), menyinkronkan ulang...`);
+    } else {
+      selectPeriod("ALL");
+    }
+
+    syncFromGoogleSheet(false);
+
+  </script>
+</body>
+</html>
